@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>frame-border-mu — 飾り枠フレーム素材ジェネレーター</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif; background: #f6f3ec; color: #333; }
+  header { padding: 20px 16px 4px; text-align: center; }
+  h1 { margin: 0; font-size: 24px; }
+  .sub { color: #777; font-size: 14px; margin: 6px 0 0; }
+  main { max-width: 880px; margin: 0 auto; padding: 16px; }
+  #preview { border: 2px solid #ddd2bd; border-radius: 14px; overflow: hidden; line-height: 0;
+    background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0 / 24px 24px; }
+  #preview svg { width: 100%; height: auto; }
+  .panel { background: #fff; border-radius: 14px; padding: 16px; margin-top: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  .row b { width: 84px; font-size: 14px; }
+  button.chip { border: 2px solid #e2d9c4; background: #fffdf6; border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 14px; }
+  button.chip.on { border-color: #d99a4e; background: #fdf0da; font-weight: bold; }
+  input[type="range"] { flex: 1; min-width: 140px; }
+  input[type="text"] { flex: 1; min-width: 180px; padding: 8px 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+  .val { width: 56px; font-size: 14px; color: #666; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .actions button { border: none; border-radius: 10px; padding: 12px 18px; font-size: 15px; cursor: pointer; background: #d99a4e; color: #fff; font-weight: bold; }
+  .actions button.ghost { background: #efe7d6; color: #6b5b3e; }
+  footer { text-align: center; color: #999; font-size: 13px; padding: 8px 16px 28px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🖼️ frame-border-mu</h1>
+  <p class="sub">引用・写真・お知らせの周りに付ける「飾り枠」を作って持ち帰れる素材ジェネレーター</p>
+</header>
+<main>
+  <div id="preview"></div>
+  <div class="panel">
+    <div class="row"><b>かたち</b><span id="styles"></span></div>
+    <div class="row"><b>色合い</b><span id="presets"></span></div>
+    <div class="row"><b>背景</b><span id="bgMode"></span></div>
+    <div class="row"><b>線の太さ</b><input type="range" id="thickness" min="1" max="16" step="1" value="4"><span class="val" id="thicknessVal"></span></div>
+    <div class="row"><b>余白</b><input type="range" id="inset" min="8" max="90" step="2" value="36"><span class="val" id="insetVal"></span></div>
+    <div class="row"><b>角の丸み</b><input type="range" id="radius" min="0" max="60" step="2" value="18"><span class="val" id="radiusVal"></span></div>
+    <div class="row"><b>文字</b><input type="text" id="text" value="お知らせ" maxlength="60"></div>
+    <div class="actions">
+      <button id="dlSvg">SVGで保存 (1200×630)</button>
+      <button id="dlPng">PNGで保存 (1200×630)</button>
+      <button id="copySvg" class="ghost">SVGコードをコピー</button>
+    </div>
+  </div>
+</main>
+<footer>背景を「透明」にすると、写真や画像の上に重ねる枠として使えます。</footer>
+<script src="frame-mu.js"></script>
+<script>
+(function () {
+  var F = window.FrameBorderMu;
+  var state = { style: "double", preset: 0, transparent: false, thickness: 4, inset: 36, radius: 18, text: "お知らせ" };
+  var styleNames = { double: "二重線", corner: "四隅飾り", stitch: "ステッチ", dots: "ドット", scallop: "スカラップ" };
+  function opts() {
+    var p = F.PRESETS[state.preset];
+    return { style: state.style, bg: p.bg, frame: p.frame, transparent: state.transparent,
+             thickness: state.thickness, inset: state.inset, radius: state.radius, text: state.text };
+  }
+  function chips(elId, items, isOn, onPick) {
+    var el = document.getElementById(elId); el.innerHTML = "";
+    items.forEach(function (label, i) {
+      var b = document.createElement("button");
+      b.className = "chip" + (isOn(i) ? " on" : ""); b.textContent = label;
+      b.onclick = function () { onPick(i); render(); };
+      el.appendChild(b);
+    });
+  }
+  function render() {
+    chips("styles", F.STYLES.map(function (s) { return styleNames[s]; }),
+      function (i) { return F.STYLES[i] === state.style; }, function (i) { state.style = F.STYLES[i]; });
+    chips("presets", F.PRESETS.map(function (p) { return p.name; }),
+      function (i) { return i === state.preset; }, function (i) { state.preset = i; });
+    chips("bgMode", ["背景あり", "透明（重ね用）"],
+      function (i) { return (i === 1) === state.transparent; }, function (i) { state.transparent = i === 1; });
+    document.getElementById("preview").innerHTML = F.frameSVG(opts(), 1200, 630);
+    document.getElementById("thicknessVal").textContent = state.thickness + "px";
+    document.getElementById("insetVal").textContent = state.inset + "px";
+    document.getElementById("radiusVal").textContent = state.radius + "px";
+  }
+  ["thickness", "inset", "radius"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", function (e) { state[id] = Number(e.target.value); render(); });
+  });
+  document.getElementById("text").addEventListener("input", function (e) { state.text = e.target.value; render(); });
+  function download(blob, name) {
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+  document.getElementById("dlSvg").onclick = function () {
+    download(new Blob([F.frameSVG(opts(), 1200, 630)], { type: "image/svg+xml" }), "frame-border-mu.svg");
+  };
+  document.getElementById("dlPng").onclick = function () {
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement("canvas"); c.width = 1200; c.height = 630;
+      c.getContext("2d").drawImage(img, 0, 0, 1200, 630);
+      c.toBlob(function (b) { download(b, "frame-border-mu.png"); });
+    };
+    img.src = "data:image/svg+xml," + encodeURIComponent(F.frameSVG(opts(), 1200, 630));
+  };
+  document.getElementById("copySvg").onclick = function () {
+    if (navigator.clipboard) navigator.clipboard.writeText(F.frameSVG(opts(), 1200, 630));
+  };
+  render();
+})();
+</script>
+</body>
+</html>
